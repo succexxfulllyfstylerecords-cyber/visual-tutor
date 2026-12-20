@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visual Tutor — Anybody. Anything. One prompt.</title>
+<style>body{font-family:system-ui,Arial;margin:0;background:#f6f8fb;color:#17202a}main{max-width:760px;margin:auto;padding:24px}h1{font-size:40px;margin:8px 0}.card{background:#fff;border-radius:18px;padding:20px;margin:18px 0;box-shadow:0 4px 24px #0001}input,button,textarea{font-size:17px;padding:13px;border-radius:12px;border:1px solid #ccd;width:100%;box-sizing:border-box;margin:6px 0}button{background:#1463d8;color:#fff;border:0;font-weight:700;cursor:pointer}video,img{width:100%;border-radius:14px}.muted{color:#5a6}.scene{margin:22px 0}.item{display:flex;gap:12px;align-items:center}.item img{width:110px}</style></head>
+<body><main><p><b>VISUAL TUTOR · FREE</b></p><h1>Anybody. Anything.<br>One prompt.</h1>
+<p>See every step shown — not text only.</p>
+<div class="card"><h2>Sample lesson</h2><video controls playsinline preload="metadata" src="/sample.mp4"></video></div>
+<div class="card" id="auth"><h2>Sign in with email and continue</h2>
+<input id="email" type="email" placeholder="you@email.com"><input id="code" placeholder="Access code (existing account only)">
+<button onclick="go()">Continue</button><p id="msg"></p></div>
+<div class="card" id="app" hidden><p id="who"></p><h2>What do you want to learn?</h2>
+<textarea id="prompt" rows="3" placeholder="How do I apply for a Chase auto loan?"></textarea>
+<button onclick="make()">Make my visual lesson</button><div id="lesson"></div><h3>Your saved lessons</h3><div id="saved"></div></div>
+<p class="muted">Free — no paywall. Done-for-you videos $100–$300.</p></main>
+<script>
+let token=localStorage.getItem('vt')||'';
+async function api(p,m,b){const r=await fetch(p,{method:m||'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:b?JSON.stringify(b):undefined});const d=await r.json();if(!r.ok)throw d;return d}
+async function go(){try{const d=await api('/api/continue','POST',{email:email.value,code:code.value});token=d.token;localStorage.setItem('vt',token);
+msg.textContent=d.accessCode?('Save your access code: '+d.accessCode):'Welcome back';show(d)}catch(e){msg.textContent=e.error||'Try again'}}
+function show(d){auth.hidden=false;app.hidden=false;who.textContent='Signed in: '+(d.email||'');saved.innerHTML=(d.lessons||[]).map(l=>'<p><button onclick="openLesson(\''+l.id+'\')">'+l.prompt+'</button></p>').join('')||'<p>No lessons yet</p>';window._lessons=d.lessons||[]}
+function render(l){lesson.innerHTML='<h2>'+l.prompt+'</h2><h3>Needed-items box</h3>'+l.items.map(i=>'<div class="item"><img src="'+i.visual+'"><label><input type="checkbox" style="width:auto"> <b>'+i.name+'</b><br>'+i.where+'</label></div>').join('')+l.scenes.map(s=>'<div class="scene"><img src="'+s.visual+'"><h3>'+s.title+'</h3><p>'+s.text+'</p><button onclick="speechSynthesis.speak(new SpeechSynthesisUtterance(\''+s.text.replace(/'/g,'')+'\'))">▶ Listen</button></div>').join('')}
+function openLesson(id){render(window._lessons.find(l=>l.id===id))}
+async function make(){const l=await api('/api/lessons','POST',{prompt:prompt.value});render(l);show(await api('/api/me'))}
+if(token)api('/api/me').then(d=>{if(d.email)show(d)}).catch(()=>{});
+</script></body></html>
